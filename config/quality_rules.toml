@@ -1,0 +1,4 @@
+[quality_gate]
+maximum_rejected_row_percent = 5.0
+require_source_target_reconciliation = true
+maximum_freshness_hours = 24

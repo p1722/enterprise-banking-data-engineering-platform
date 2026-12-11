@@ -1,0 +1,75 @@
+{
+  "name": "pl_transactions_to_parquet",
+  "properties": {
+    "parameters": {
+      "sourceFolder": {
+        "type": "String",
+        "defaultValue": "raw/generated/current"
+      }
+    },
+    "activities": [
+      {
+        "name": "CopyTransactionsCsvToSilverParquet",
+        "type": "Copy",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 2,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "typeProperties": {
+          "source": {
+            "type": "DelimitedTextSource",
+            "storeSettings": {
+              "type": "AzureBlobFSReadSettings",
+              "recursive": false
+            },
+            "formatSettings": {
+              "type": "DelimitedTextReadSettings"
+            }
+          },
+          "sink": {
+            "type": "ParquetSink",
+            "storeSettings": {
+              "type": "AzureBlobFSWriteSettings",
+              "copyBehavior": "FlattenHierarchy"
+            },
+            "formatSettings": {
+              "type": "ParquetWriteSettings"
+            }
+          },
+          "enableStaging": false,
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": false,
+              "treatBooleanAsNumber": false
+            }
+          }
+        },
+        "inputs": [
+          {
+            "referenceName": "ds_transactions_csv",
+            "type": "DatasetReference",
+            "parameters": {
+              "folderPath": "@pipeline().parameters.sourceFolder"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "referenceName": "ds_transactions_parquet",
+            "type": "DatasetReference",
+            "parameters": {
+              "folderPath": "silver/transactions"
+            }
+          }
+        ]
+      }
+    ],
+    "annotations": ["Synthetic sample; grant the factory managed identity access before running."]
+  }
+}

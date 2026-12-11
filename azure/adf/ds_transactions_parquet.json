@@ -1,0 +1,23 @@
+{
+  "name": "ds_transactions_parquet",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "ls_adls_banking",
+      "type": "LinkedServiceReference"
+    },
+    "parameters": {
+      "folderPath": {
+        "type": "String"
+      }
+    },
+    "type": "Parquet",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": "banking-lake",
+        "folderPath": "@dataset().folderPath"
+      },
+      "compressionCodec": "snappy"
+    }
+  }
+}

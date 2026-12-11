@@ -1,0 +1,7 @@
+[rules]
+large_amount_threshold = 250000.00
+rapid_transaction_count = 5
+rapid_window_minutes = 10
+failed_transaction_count = 3
+failed_window_minutes = 30
+new_location_minimum_history = 2

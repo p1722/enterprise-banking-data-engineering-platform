@@ -1,0 +1,29 @@
+Total Transaction Volume = COUNTROWS(fact_transactions)
+
+Total Transaction Value = SUM(fact_transactions[transaction_amount])
+
+Average Transaction Amount = AVERAGE(fact_transactions[transaction_amount])
+
+Successful Transaction Count =
+CALCULATE(
+    [Total Transaction Volume],
+    fact_transactions[transaction_status] = "SUCCESS"
+)
+
+Successful Transaction Percentage =
+DIVIDE([Successful Transaction Count], [Total Transaction Volume], 0)
+
+Failed Transaction Count =
+CALCULATE(
+    [Total Transaction Volume],
+    fact_transactions[transaction_status] = "FAILED"
+)
+
+Failed Transaction Percentage =
+DIVIDE([Failed Transaction Count], [Total Transaction Volume], 0)
+
+Total Loan Amount = SUM(fact_loans[loan_amount])
+
+Flagged Transactions = COUNTROWS(anomaly_flags)
+
+Flagged Transaction Value = SUM(anomaly_flags[transaction_amount])

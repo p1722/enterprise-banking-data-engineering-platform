@@ -1,0 +1,27 @@
+{
+  "name": "ds_transactions_csv",
+  "properties": {
+    "linkedServiceName": {
+      "referenceName": "ls_adls_banking",
+      "type": "LinkedServiceReference"
+    },
+    "parameters": {
+      "folderPath": {
+        "type": "String"
+      }
+    },
+    "type": "DelimitedText",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileSystem": "banking-lake",
+        "folderPath": "@dataset().folderPath",
+        "fileName": "transactions.csv"
+      },
+      "columnDelimiter": ",",
+      "quoteChar": "\"",
+      "escapeChar": "\\",
+      "firstRowAsHeader": true
+    }
+  }
+}

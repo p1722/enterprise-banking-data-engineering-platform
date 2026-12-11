@@ -1,0 +1,9 @@
+{
+  "name": "ls_adls_banking",
+  "properties": {
+    "type": "AzureBlobFS",
+    "typeProperties": {
+      "url": "https://<storage-account-name>.dfs.core.windows.net"
+    }
+  }
+}

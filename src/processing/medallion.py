@@ -132,7 +132,6 @@ def _process_entity(entity: str, bronze_root: Path, silver_root: Path, quarantin
     silver_path = silver_root / f"{entity}.csv"
     reject_path = quarantine_root / f"{entity}_rejected.csv"
     seen: set[str] = set()
-    valid_keys: set[str] = set()
     latest_records: dict[str, tuple[str, dict[str, str]]] = {}
     unkeyed_records: list[dict[str, str]] = []
     issue_counts: Counter[str] = Counter()
@@ -152,19 +151,12 @@ def _process_entity(entity: str, bronze_root: Path, silver_root: Path, quarantin
             if set(raw) != set(schema):
                 record["_schema_mismatch"] = True
             record_key = record.get(key, "")
-            if entity != "transactions":
-                if not record_key:
-                    unkeyed_records.append(record)
-                else:
-                    previous = latest_records.get(record_key)
-                    if previous is None or metadata.get("ingested_at", "") >= previous[0]:
-                        latest_records[record_key] = (metadata.get("ingested_at", ""), record)
+            ingest_time = metadata.get("ingested_at", "")
+            if not record_key:
+                unkeyed_records.append(record)
                 continue
-
-            errors = _entity_errors(entity, record, references)
-            if record_key and record_key in seen:
-                duplicates += 1
-                issue_counts["duplicate_primary_key"] += 1
+            previous = latest_records.get(record_key)
+            if previous is not None and entity == "transactions":
                 duplicate_alerts.append({
                     "transaction_id": record_key,
                     "customer_id": record.get("customer_id", ""),
@@ -174,34 +166,24 @@ def _process_entity(entity: str, bronze_root: Path, silver_root: Path, quarantin
                     "reason": "Repeated transaction identifier observed during processing",
                     "review_status": "REVIEW_REQUIRED",
                 })
-                continue
-            if record_key:
-                seen.add(record_key)
+            if previous is None or ingest_time >= previous[0]:
+                latest_records[record_key] = (ingest_time, record)
+
+        duplicates = max(0, input_count - len(latest_records) - len(unkeyed_records))
+        if duplicates:
+            issue_counts["duplicate_primary_key" if entity == "transactions" else "superseded_snapshot_rows"] += duplicates
+        candidates = [row for _, row in latest_records.values()]
+        candidates.extend(unkeyed_records)
+        for record in candidates:
+            errors = _entity_errors(entity, record, references)
             if errors:
                 rejected += 1
                 issue_counts.update(errors)
                 _write_row(reject_writer, {**record, "validation_errors": "|".join(errors)}, (*schema, "validation_errors"))
                 continue
             accepted += 1
-            valid_keys.add(record_key)
+            seen.add(record[key])
             _write_row(writer, record, schema)
-
-        if entity != "transactions":
-            duplicates = max(0, input_count - len(latest_records) - len(unkeyed_records))
-            if duplicates:
-                issue_counts["superseded_snapshot_rows"] += duplicates
-            candidates = [row for _, row in latest_records.values()]
-            candidates.extend(unkeyed_records)
-            for record in candidates:
-                errors = _entity_errors(entity, record, references)
-                if errors:
-                    rejected += 1
-                    issue_counts.update(errors)
-                    _write_row(reject_writer, {**record, "validation_errors": "|".join(errors)}, (*schema, "validation_errors"))
-                    continue
-                accepted += 1
-                seen.add(record[key])
-                _write_row(writer, record, schema)
     report[entity] = {
         "bronze_rows": input_count,
         "silver_rows": accepted,
@@ -211,7 +193,7 @@ def _process_entity(entity: str, bronze_root: Path, silver_root: Path, quarantin
         "latest_ingested_at": latest_ingested,
         "reconciliation_passed": input_count == accepted + rejected + duplicates,
     }
-    return valid_keys if entity == "transactions" else seen
+    return seen
 
 
 def _read_csv(path: Path):
